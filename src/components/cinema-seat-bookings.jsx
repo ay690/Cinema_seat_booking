@@ -1,295 +1,131 @@
-/* eslint-disable react-hooks/exhaustive-deps */
-import { useState, useMemo } from "react";
+import React, { useState } from "react";
 
-const CinemaSeatBookings = ({
-  layout = {
-    rows: 8,
-    seatsPerRow: 12,
-    aislePosition: 5,
-  },
-  seatTypes = {
-    regular: { name: "Regular", price: 150, rows: [0, 1, 2] },
-    premium: { name: "Premium", price: 250, rows: [3, 4, 5] },
-    vip: { name: "VIP", price: 350, rows: [6, 7] },
-  },
-  bookedSeats = [],
-  currency = "Rs.",
-  onBookingComplete = () => {},
-  title = "Imax",
-  subtitle = "Select your preferred seats",
-}) => {
-  const colors = [
-    "blue",
-    "purple",
-    "yellow",
-    "green",
-    "red",
-    "indigo",
-    "pink",
-    "gray",
-  ];
+const SEAT_SECTION = [
+  { type: "Regular", price: 150, rows: 3, seatsPerRow: 12 },
+  { type: "Premium", price: 250, rows: 2, seatsPerRow: 12 },
+  { type: "VIP", price: 350, rows: 1, seatsPerRow: 4 },
+];
 
-  const getSeatTypes = (row) => {
-    // I have to implement seat type logic based on row
-    const seatTypeEntries = Object.entries(seatTypes);
+const BOOKED_SEATS = ["R1-2", "R1-3", "P4-5", "V6-1"];
 
-    for (let i = 0; i < seatTypeEntries.length; ++i) {
-      const [type, config] = seatTypeEntries[i];
-
-      if (config.rows.includes(row)) {
-        const color = colors[i % colors.length];
-        return { type, color, ...config };
-      }
-    }
-
-    const [firstType, firstConfig] = seatTypeEntries[0];
-    return { type: firstType, color: colors[0], ...firstConfig };
-  };
-
-  const handleSeatClick = (rowIdx, seatIdx) => {
-    // I have to implement seat click logic
-    const seat = seats[rowIdx][seatIdx];
-    if (seat.status === "booked") return;
-    const isCurrentlySeclected = seat.selected;
-
-    setSeats((prevSeats) => {
-      return prevSeats.map((row, rIdx) =>
-        row.map((s, sIdx) => {
-          if (rIdx === rowIdx && sIdx === seatIdx) {
-            return { ...s, selected: !s.selected };
-          }
-          return s;
-        })
-      );
-    });
-    if (isCurrentlySeclected) {
-      setSelectedSeats((prev) => prev.filter((s) => s.id !== seat.id));
-    } else {
-      setSelectedSeats((prev) => [...prev, seat]);
-    }
-  };
-
-  const getTotalPrice = () => {
-    return selectedSeats.reduce((total, seat) => total + seat.price, 0);
-  };
-
-  const renderSeatSection = (seatRow, startIdx, endIdx) => {
-    return (
-      <div className="flex">
-        {seatRow?.slice(startIdx, endIdx).map((seat, idx) => {
-          return (
-            <div
-              key={seat.id}
-              className={getSeatClassName(seat)}
-              onClick={() => handleSeatClick(seat.row, startIdx + idx)}
-            >
-              {startIdx + idx + 1}
-            </div>
-          );
-        })}
-      </div>
-    );
-  };
-
-  const getColorClass = (colorName) => {
-    const colorMap = {
-      blue: "bg-blue-100 text-blue-800 border-blue-300 hover:bg-blue-200",
-      purple:
-        "bg-purple-100 text-purple-800 border-purple-300 hover:bg-purple-200",
-      yellow:
-        "bg-yellow-100 text-yellow-800 border-yellow-300 hover:bg-yellow-200",
-      green: "bg-green-100 text-green-800 border-green-300 hover:bg-green-200",
-      red: "bg-red-100 text-red-800 border-red-300 hover:bg-red-200",
-      indigo:
-        "bg-indigo-100 text-indigo-800 border-indigo-300 hover:bg-indigo-200",
-      pink: "bg-pink-100 text-pink-800 border-pink-300 hover:bg-pink-200",
-      gray: "bg-gray-100 text-gray-800 border-gray-300 hover:bg-gray-200",
-    };
-    return colorMap[colorName] || colorMap.blue;
-  };
-
-  const getSeatClassName = (seat) => {
-    const baseClass =
-      "w-8 h-8 sm:w-10 sm:h-10 lg:w-12 lg:h-12 m-1 rounded-t-lg border-2 cursor-pointer transition-all duration-200 flex items-center justify-center text-xs sm:text-sm font-bold bg-blue-100 border-blue-300 text-blue-800";
-
-    //more conditions to be added
-    if (seat.status === "booked") {
-      return `${baseClass} bg-gray-400 border-gray-500 text-gray-600 cursor-not-allowed`;
-    }
-    if (seat.selected) {
-      return `${baseClass} bg-green-400 border-green-600 text-white transform scale-110`;
-    }
-
-    return `${baseClass} ${getColorClass(seat.color)}`;
-  };
-
-  const initializeSeats = useMemo(() => {
-    const seats = [];
-    for (let row = 0; row < layout.rows; ++row) {
-      const seatRow = [];
-      const seatTypeInfo = getSeatTypes(row);
-      for (let seat = 0; seat < layout.seatsPerRow; ++seat) {
-        const seatId = `${String.fromCharCode(65 + row)}${seat + 1}`; // 65 -> A   66 -> B
-        seatRow.push({
-          id: seatId,
-          row,
-          seat,
-          type: seatTypeInfo?.type || "regular",
-          price: seatTypeInfo?.price || 150,
-          color: seatTypeInfo?.color || "blue",
-          status: bookedSeats.includes(seatId) ? "booked" : "available",
-          selected: false,
+const generateSeats = () => {
+  let seats = [];
+  let rowIdx = 0;
+  SEAT_SECTION.forEach((section) => {
+    for (let r = 0; r < section.rows; ++r) {
+      let row = [];
+      for (let s = 0; s < section.seatsPerRow; ++s) {
+        row.push({
+          id: `${section.type[0]}${rowIdx + 1}-${s + 1}`,
+          // id: `${String.fromCharCode(65 + rowIndex)}${s + 1}`,
+          type: section.type,
+          price: section.price,
+          row: rowIdx + 1,
+          number: s + 1,
+          booked: BOOKED_SEATS.includes(`${section.type[0]}${rowIdx + 1}-${s + 1}`)
         });
       }
-      seats.push(seatRow);
+      seats.push(row);
+      rowIdx++;
     }
-    return seats;
-  }, [bookedSeats, layout, seatTypes]);
+  });
+  return seats;
+};
+const seatsData = generateSeats();
 
-  const [seats, setSeats] = useState(initializeSeats);
+const CinemaSeatBookings = () => {
   const [selectedSeats, setSelectedSeats] = useState([]);
+  const rowLetters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
-  const uniqueSeatTypes = Object.entries(seatTypes).map(
-    ([type, config], index) => {
-      return {
-        type,
-        color: colors[index % colors.length],
-        ...config,
-      };
-    }
-  );
+  const handleSeatClick = (seat) => {
+    setSelectedSeats((prev) => {
+      const exists = prev.find((s) => s.id === seat.id); // checking if the seat is selected
+      if (exists) {
+        return prev.filter((s) => s.id !== seat.id); // deselect the seats if selected
+      } else {
+        return [...prev, seat]; // select seats
+      }
+    });
+  };
 
-  const handleBooking = () => {
+  const handleSeatBook = () => {
     if (selectedSeats.length === 0) {
       alert("Please select atleast one seat");
       return;
     }
-    setSeats((prevSeats) => {
-      return prevSeats.map((row) =>
-        row.map((seat) => {
-          if (selectedSeats.some((selected) => selected.id === seat.id)) {
-            return { ...seat, status: "booked", selected: false };
-          }
-          return seat;
-        })
-      );
-    });
-    onBookingComplete({
-      seats: selectedSeats,
-      totalPrice: getTotalPrice(),
-      seatsId: selectedSeats.map((seat) => seat.id),
-    });
-    alert(
-      `Successfully booked ${
-        selectedSeats.length
-      } seat(s) for ${currency}${getTotalPrice()}`
-    );
-
-    setSelectedSeats([])
+    const seatList = selectedSeats.map((s) => s.id).join(", ");
+    alert(`Seats Booked: ${seatList}\nTotal Amount: Rs.${totalPrice}`);
+    setSelectedSeats([]);
   };
 
+  const totalPrice = selectedSeats.reduce((sum, seat) => sum + seat.price, 0);
+
   return (
-    <div className="w-full min-h-screen bg-gray-50 p-4">
+    <div className="max-w-5xl bg-gray-100 mx-auto shadow-lg rounded-lg overflow-x-auto">
       {/* title  */}
-      <div className="max-w-6xl mx-auto bg-white shadow-lg rounded-lg p-6">
-        <h1 className="text-xl lg:text-3xl text-center mb-2 text-black font-bold">
-          {title}
-        </h1>
-        <p className="text-center text-gray-500 font-medium mb-6">{subtitle}</p>
-
-        {/* screen  */}
-        <div className="mb-8">
-          <div className="w-full h-4 bg-gradient-to-r from-gray-300 via-gray-400 to-gray-300 mb-2 rounded-full border-0 shadow-inner" />
-          <p className="text-md text-center text-gray-600 font-medium">
-            Screen
-          </p>
-        </div>
-        {/* seat map  */}
-        <div className="mb-6 overflow-x-auto">
-          <div className="flex flex-col items-center min-w-max">
-            {seats?.map((row, rowIdx) => {
-              return (
-                <div key={rowIdx} className="flex items-center mb-2">
-                  <span className="w-8 text-center font-bold text-gray-600 mr-4">
-                    {String.fromCharCode(65 + rowIdx)}
-                  </span>
-                  {renderSeatSection(row, 0, layout.aislePosition)}
-                  {/* aisle  */}
-                  <div className="w-8"></div>
-                  {renderSeatSection(
-                    row,
-                    layout.aislePosition,
-                    layout.seatsPerRow
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
+      <h1 className="text-2xl text-center font-bold mb-1">IMAX</h1>
+      {/* screen  */}
+      <div className="flex flex-col items-center gap-5 mb-2">
+        <span className="text-gray-500 font-medium">Screen</span>
+        <div className="w-3/4 h-4 bg-linear-to-r from-gray-300 via-gray-400 to-gray-300 shadow-inner rounded-full" />
+        <span className="text-gray-500 font-medium">Screen this way</span>
       </div>
+      {/* seatmap  */}
+      <div className="flex flex-col gap-2 items-center mb-5">
+        {seatsData.map((row, rowIdx) => (
+          <div key={rowIdx} className="flex gap-2 items-center">
+            {/* Row Label */}
+            <div className="w-6 text-right font-semibold">
+              {rowLetters[rowIdx]}
+            </div>
 
-      {/* Legend  */}
-
-      <div className="flex flex-wrap justify-center gap-6 mb-6 p-4 bg-gray-50 rounded-lg">
-        {uniqueSeatTypes.map((seatType) => (
-          <div key={seatType.type} className="flex items-center">
-            <div
-              className={`w-6 h-6 border-2 rounded-t-lg mr-2 ${
-                getColorClass(seatType.color) || "bg-blue-100 border-blue-300"
-              }`}
-            ></div>
-            <span className="text-sm">
-              {seatType.name}({currency} {seatType.price})
-            </span>
+            {/* Row Seats */}
+            <div className="">
+              {row.map((seat, seatIdx) => (
+                <button
+                  key={seat.id}
+                  onClick={() => {
+                      if(!seat.booked) {
+                        handleSeatClick(seat);
+                      }
+                  }}
+                  // onClick={() => handleSeatClick(seat)}
+                  className={`w-10 h-10 mt-1 rounded-md
+            ${seat.booked ? "bg-gray-400 text-white cursor-not-allowed" : ""}
+            ${!seat.booked && seat.type === "Regular" ? "bg-blue-200 hover:bg-blue-300" : ""}
+            ${!seat.booked && seat.type === "Premium" ? "bg-green-200 hover:bg-green-300" : ""}
+            ${!seat.booked && seat.type === "VIP" ? "bg-yellow-200 hover:bg-yellow-300" : ""}
+            ${selectedSeats.find((s) => s.id === seat.id) ? "border border-red-400" : ""}
+            border border-gray-400 mx-1
+            ${seatIdx === Math.floor(row.length / 2) ? "ml-6" : ""} 
+          `}
+                >
+                  {seat.number}
+                </button>
+              ))}
+            </div>
           </div>
         ))}
-
-        <div className="flex items-center">
-          <div className="w-6 h-6 bg-green-500 border-2 border-green-600 rounded-t-lg mr-2"></div>
-          <span className="text-sm">Selected</span>
-        </div>
-
-        <div className="flex items-center">
-          <div className="w-6 h-6 bg-gray-400 border-2 border-gray-500 rounded-t-lg mr-2"></div>
-          <span className="text-sm">Booked</span>
+        {/* legend  */}
+        <div className="flex items-center justify-center gap-4 mb-2 mt-1">
+          <div className="text-sm bg-green-200 p-3 rounded-md">Regular</div>
+          <div className="text-sm bg-blue-200 p-3 rounded-md">Premium</div>
+          <div className="text-sm bg-yellow-200 p-3 rounded-md">VIP</div>
+          <div className="text-sm bg-gray-400 p-3 rounded-md">Booked</div>
         </div>
       </div>
 
-      {/* Summary  */}
-      <div className="bg-gray-50 rounded-lg p-4 mb-4">
-        <h3 className="font-bold text-lg mb-2">Booking Summary</h3>
-        {selectedSeats?.length > 0 ? (
-          <div>
-            <p className="mb-2">
-              Selected Seats:{" "}
-              <span className="font-medium">
-                {selectedSeats?.map((s) => s.id).join(", ")}
-              </span>
-            </p>
-            <p className="text-xl font-bold text-green-600">
-              Total: {currency} {getTotalPrice()}
-            </p>
-          </div>
-        ) : (
-          <p className="text-gray-500">No seats selected</p>
-        )}
-      </div>
-
-      {/* Book Button    */}
-      <button
-        onClick={handleBooking}
-        disabled={selectedSeats.length === 0}
-        className={`w-full px-3 py-6 rounded-lg font-bold transition-all duration-200 ${
-          selectedSeats.length > 0
-            ? "bg-green-500 hover:bg-green-600 text-white transform hover:scale-105"
-            : "bg-gray-300 text-gray-500 cursor-not-allowed"
-        }`}
-      >
-        {selectedSeats.length > 0
-          ? `Book ${
-              selectedSeats.length
-            } Seat(s) - ${currency}${getTotalPrice()}`
-          : "Select Seats to Book"}
+      {/* selected seats and pricing  */}
+       <div className="mb-2 p-5">
+        <h2 className="font-semibold">Selected Seats:</h2>
+        <div>
+          {selectedSeats.length === 0 ? "None" : selectedSeats.map((s) => s.id).join(", ")}
+        </div>
+        <div className="mt-1">Total: Rs.{totalPrice}</div>
+       </div>
+      {/* booking  */}
+      <button className="bg-indigo-600 rouded w-full py-2 mt-1 text-white hover:bg-indigo-700 transition cursor-pointer" onClick={handleSeatBook}>
+        Book Seats
       </button>
     </div>
   );
